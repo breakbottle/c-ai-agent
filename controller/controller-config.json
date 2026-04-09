@@ -1,0 +1,17 @@
+{
+  "version": "0.6.8",
+  "access_scope": "tools-only",
+  "rag": {
+    "files_root": "./controller/files"
+  },
+  "mcp": {
+    "client_enabled": true,
+    "config_path": "./controller/mcp-config.json"
+  },
+  "security": {
+    "config_path": "./controller/security/security-config.json"
+  },
+  "extensions": {
+    "tools_root": "./controller/tools"
+  }
+}

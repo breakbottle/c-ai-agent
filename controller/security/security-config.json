@@ -1,0 +1,12 @@
+{
+  "secret_sources": {
+    "env": true,
+    "dotenv": true,
+    "keychain": true
+  },
+  "forbidden_sources": [
+    "raw_env_dump",
+    "keychain_export"
+  ],
+  "notes": "Security policy lives under controller because capability boundaries are enforced there."
+}

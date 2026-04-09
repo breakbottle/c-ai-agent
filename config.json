@@ -1,0 +1,36 @@
+{
+  "identity": {
+    "who_are_you": "./identity/who-am-i.md",
+    "goal_and_objective": "./identity/instruction.md",
+    "model_instructions": "./identity/_model-instructions.md",
+    "response_instructions": "./identity/_response-instructions.md",
+    "question_normalizer_instructions": "./identity/_question-normalizer-instructions.md",
+    "candidate_answer_instructions": "./identity/_candidate-answer-instructions.md",
+    "action_selector_instructions": "./identity/_action-selector-instructions.md",
+    "answer_synthesizer_instructions": "./identity/_answer-synthesizer-instructions.md",
+    "answer_verifier_instructions": "./identity/_answer-verifier-instructions.md",
+    "json_repair_instructions": "./identity/_json-repair-instructions.md"
+  },
+  "model": {
+    "info": "./identity/model.md",
+    "selection": "qwen2.5:3b",
+    "provider": "ollama",
+    "endpoint": "http://127.0.0.1:11434/api/generate",
+    "cleanup": {
+      "after_response": true,
+      "command": ["pkill", "-f", "ollama"],
+      "fallback_command": ["killall", "ollama"]
+    }
+  },
+  "controller": {
+    "entrypoint": "./controller/controller.py",
+    "config": "./controller/controller-config.json",
+    "capabilities_manifest": "./controller/agent-entry.json"
+  },
+  "memory": {
+    "primary_log": "./memory/memory.jsonl",
+    "extended_summary": "./memory/extended_memory.jsonl",
+    "archive_dir": "./memory/archive",
+    "history_limit": 5
+  }
+}

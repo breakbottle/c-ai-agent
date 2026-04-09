@@ -1,0 +1,225 @@
+{
+  "capabilities": [
+    {
+      "name": "file_rag",
+      "enabled": true,
+      "type": "controller_builtin",
+      "description": "Retrieve approved file content from the controller files root for grounding and reference.",
+      "how_to_use": "Use this when you need supporting file context from the approved controller files space. Prefer targeted retrieval over broad file dumping.",
+      "entry": {
+        "system": "rag",
+        "files_root": "./controller/files",
+        "controller_methods": {
+          "list_files": "list_files",
+          "get_file_content": "get_file_content"
+        }
+      },
+      "methods": [
+        {
+          "name": "list_files",
+          "description": "List approved controller files with metadata and no content.",
+          "parameters": {
+            "pattern": {
+              "type": "string",
+              "required": false,
+              "description": "Optional filename filter."
+            },
+            "limit": {
+              "type": "integer",
+              "required": false,
+              "default": 5,
+              "description": "Maximum number of file results to return."
+            }
+          },
+          "returns": {
+            "type": "array",
+            "description": "A list of file records with path, priority, updated timestamp, and null content."
+          }
+        },
+        {
+          "name": "get_file_content",
+          "description": "Return the contents of one approved controller file.",
+          "parameters": {
+            "path": {
+              "type": "string",
+              "required": true,
+              "description": "Path to a file previously discovered through list_files."
+            }
+          },
+          "returns": {
+            "type": "object",
+            "description": "A structured file record with populated content."
+          }
+        }
+      ]
+    },
+    {
+      "name": "mcp_client",
+      "enabled": true,
+      "type": "controller_builtin",
+      "description": "Call approved MCP servers through the controller-managed MCP client.",
+      "how_to_use": "Use this when you need an approved MCP-backed capability. Calls must respect controller security and MCP configuration.",
+      "entry": {
+        "system": "mcp",
+        "config_path": "./controller/mcp-config.json",
+        "controller_methods": {
+          "list_tools": "list_mcp_tools",
+          "call_server": "call_mcp_server"
+        }
+      },
+      "methods": [
+        {
+          "name": "list_tools",
+          "description": "List available tools exposed by a configured MCP server.",
+          "parameters": {
+            "server": {
+              "type": "string",
+              "required": true,
+              "description": "Configured MCP server name."
+            }
+          },
+          "returns": {
+            "type": "object",
+            "description": "Structured response containing tool count and tool metadata."
+          }
+        },
+        {
+          "name": "call_server",
+          "description": "Invoke a configured MCP server method through the controller client.",
+          "parameters": {
+            "server": {
+              "type": "string",
+              "required": true,
+              "description": "Configured MCP server name."
+            },
+            "method": {
+              "type": "string",
+              "required": true,
+              "description": "Server method to call."
+            },
+            "params": {
+              "type": "object",
+              "required": false,
+              "default": {},
+              "description": "Structured parameters passed to the MCP method."
+            }
+          },
+          "returns": {
+            "type": "object",
+            "description": "Structured response from the MCP call."
+          }
+        }
+      ]
+    },
+    {
+      "name": "mcp_server_analyzer",
+      "enabled": true,
+      "type": "controller_builtin",
+      "description": "Generate and refresh the startup MCP offerings index used to guide bounded MCP discovery.",
+      "how_to_use": "Use this when configured MCP servers have changed or when the MCP offerings startup file needs to be refreshed from live MCP tool listings.",
+      "entry": {
+        "system": "mcp_index",
+        "output_file": "./controller/files/init.mcp-server-offerings.md",
+        "controller_methods": {
+          "refresh_index": "refresh_mcp_server_index"
+        }
+      },
+      "methods": [
+        {
+          "name": "refresh_index",
+          "description": "Rebuild the MCP offerings startup file from the configured MCP servers and their current tool lists.",
+          "parameters": {},
+          "returns": {
+            "type": "object",
+            "description": "Structured response containing the generated file path and indexed server summaries."
+          }
+        }
+      ]
+    },
+    {
+      "name": "memory_manager",
+      "enabled": true,
+      "type": "controller_builtin",
+      "description": "Create and update live standard memory records in the primary memory log.",
+      "how_to_use": "Use this after each task attempt. Add a new memory record for new work, and update the same record as the run progresses. When unresolved, record a follow_up question and append follow_up attempts.",
+      "entry": {
+        "system": "memory",
+        "primary_log": "./memory/memory.jsonl",
+        "controller_methods": {
+          "add_mem": "add_mem",
+          "update_mem": "update_mem"
+        }
+      },
+      "methods": [
+        {
+          "name": "add_mem",
+          "description": "Add a new live standard memory record to the primary memory log.",
+          "parameters": {
+            "payload": {
+              "type": "object",
+              "required": true,
+              "description": "Memory record payload following the standard live-memory schema. The controller fills key and timestamp if they are omitted."
+            }
+          },
+          "returns": {
+            "type": "object",
+            "description": "Structured response containing ok, action, key, and the stored record."
+          }
+        },
+        {
+          "name": "update_mem",
+          "description": "Update an existing live standard memory record and optionally append a follow_up attempt.",
+          "parameters": {
+            "key": {
+              "type": "string",
+              "required": true,
+              "description": "Existing memory record key."
+            },
+            "payload": {
+              "type": "object",
+              "required": false,
+              "description": "Partial field updates for the live standard record."
+            },
+            "follow_up_attempt": {
+              "type": "object",
+              "required": false,
+              "description": "Single follow_up attempt object to append during the current run."
+            }
+          },
+          "returns": {
+            "type": "object",
+            "description": "Structured response containing ok, action, key, and the updated record."
+          }
+        }
+      ]
+    },
+    {
+      "name": "hello_world",
+      "enabled": false,
+      "type": "script_class",
+      "description": "Simple test capability that returns a hello world message.",
+      "how_to_use": "Use this to verify custom tool manifest generation and simple controller-side tool wiring.",
+      "entry": {
+        "script_path": "./controller/tools/hellowrd.py",
+        "class_name": "HelloWorldTool"
+      },
+      "methods": [
+        {
+          "name": "say_hello",
+          "description": "Return a structured greeting.",
+          "parameters": {
+            "name": {
+              "type": "string",
+              "required": false,
+              "description": "Name to include in the greeting."
+            }
+          },
+          "returns": {
+            "type": "object",
+            "description": "A structured greeting payload."
+          }
+        }
+      ]
+    }
+  ]
+}
