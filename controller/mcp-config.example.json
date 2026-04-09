@@ -1,0 +1,17 @@
+{
+  "servers": [
+    {
+      "name": "cloudflare-docs",
+      "transport": "sse",
+      "url": "https://docs.mcp.cloudflare.com/sse",
+      "description": "Public Cloudflare documentation MCP server over legacy SSE transport."
+    },
+    {
+      "name": "aws-knowledge",
+      "transport": "http",
+      "url": "https://knowledge-mcp.global.api.aws",
+      "description": "Public AWS Knowledge MCP server over streamable HTTP transport."
+    }
+  ],
+  "apis": []
+}

@@ -1,213 +1,199 @@
-# Controller Agent
+# C-Agent
 
-Controller Agent is a controller-governed AI harness for local models.
+Controller-Agent is a controller-governed local AI harness for research-style agents.
 
 It combines identity, memory, capabilities, and a bounded micro-run workflow so an agent can:
 
 - form a candidate answer
 - validate that answer with allowed evidence and tools
-- execute grounded actions through the controller
-- work through the full active task snapshot in one invocation
-- preserve task and memory history
+- execute grounded controller actions
+- work through the full active task queue in one invocation
+- preserve memory and task history
 - fail honestly when no validation path exists
 
 Current release stage: `MVP-Alpha`
 
-It organizes the runtime into four main domains:
+## What This Project Is
 
-- `model`
-- `capabilities`
-- `memory`
-- `identity`
+C-Agent is not a general autonomous AGI shell.
+It is a structured local runtime for agents that need:
 
-## Current Status
+- explicit identity files
+- local memory logs
+- controller-governed tool access
+- bounded micro-runs for reasoning and validation
+- honest unresolved behavior when evidence is weak
 
-The current runtime can:
+It is a good fit for:
 
-- build an ordered LLM payload
-- call a selected local Ollama model
-- expose built-in controller capabilities
-- expose custom script-class capabilities
-- execute capability actions through the controller
-- run controller-owned workflow micro-runs for:
-  - question normalization
-  - candidate answer formation
-  - action selection
-  - answer synthesis
-  - answer verification
-  - JSON repair
-- treat the first answer as a hypothesis that must be validated before delivery
-- load init policy docs from `controller/files` so controller-internal questions have grounded local guidance
-- require synthesized answers and verification to cite explicit evidence refs from the active workflow
-- reject hallucinated file paths, repeated file reads, and invalid manifest methods before execution
-- write compact runtime events to `controller/runtime.jsonl`
-- reconcile runtime events back into live memory after a run completes
-- sync `identity/current-tasks.md` from live memory so resolved tasks are removed and unresolved follow-up questions can surface as active work
-- read active work from simple `- task` lines in `identity/current-tasks.md` while still accepting legacy checkbox lines
-- reconcile per-task runtime results back into memory using the same simple `- task` format end-to-end
-- route tasks through a tighter harness policy that classifies questions and limits which evidence sources are valid for each one
-- attempt bounded local file discovery before unresolved failure
-- attempt one bounded relevant MCP discovery step when the task policy allows it
-- clean and dedupe unresolved follow-up task wording so repaired questions do not create duplicate queue items
-- keep init controller files available as startup evidence for the full batch run
-- expose non-init controller files as startup metadata with short summaries so the harness can lazy-load relevant files
-- generate an MCP offerings startup index so configured server descriptions and observed tools are visible at startup
-- record answer validation state as `supported`, `inferred`, or `unsupported`
-- normalize repaired action payloads so `arguments: null` does not fail a valid controller action
+- decomposed research tasks
+- structured strategy work
+- local-file-grounded tasks
+- controller-driven experimentation with smaller local models
 
-## Running
+It is not yet strong at:
 
-```bash
-python3 agent.py
-```
+- giant one-shot briefs without decomposition
+- broad web research out of the box
+- permissive freeform tool execution
+- perfect deliverable-quality verification
 
-This will:
+## What Ships In This OSS Runtime
 
-1. build the runtime payload
-2. snapshot the active task lines
-3. for each active task:
-4. normalize the task into a research question
-5. form a candidate answer hypothesis and the claims that must be validated
-6. attempt an answer from the currently available evidence
-7. select the next best grounded controller action when more evidence is needed
-8. validate that action against the enabled manifest, discovered file paths, and workflow policy
-9. execute the action through the controller
-10. synthesize and verify a final answer when the evidence is sufficient
-11. reconcile the completed task run back into live memory and refresh task state
-12. clean up the local model runtime once the full task batch ends
+This extracted repo contains the runnable agent runtime, including:
 
-If there is no active task line in [current-tasks.md](/Users/cbot/dev/tools/ai%20agents/c-agent/identity/current-tasks.md), the agent now exits cleanly with an idle message instead of inventing placeholder work or writing bogus memory.
+- `agent.py`
+- `config.json`
+- `controller/`
+- `identity/`
+- `memory/`
+- `scripts/`
 
-The current default local model is `qwen2.5:3b`. The harness lets the model form a hypothesis first, but the answer is only delivered when the controller can validate it with the allowed evidence sources for that task type.
+It does not ship the full internal source-repo test and planning surface.
 
-The harness can now distinguish between directly supported answers and grounded inferred answers, but the inference path still needs live tuning for weaker local models.
+## Quick Start
 
-To print the full startup payload and hidden prompt wrapper that is sent into the model layer without running the full task workflow:
+### Requirements
 
-```bash
-python3 -c 'from agent import Agent; print(Agent().startup())'
-```
+- `python3`
+- `npm`
+- [Ollama](https://ollama.com/) if you are using a local Ollama endpoint
+- a pulled local model matching `config.json` (default: `qwen2.5:3b`)
 
-## First Run
+### 1. Review config
 
-For a clean extracted copy:
+Check:
 
-1. confirm the model settings in [config.json](/Users/cbot/dev/tools/ai%20agents/c-agent/config.json)
-2. if you use a local Ollama daemon, leave `model.endpoint` on `http://127.0.0.1:11434/api/generate`
-3. if you use a remote or internal Ollama host, update `model.endpoint` before running the production build
-4. run:
+- [`config.json`](./config.json)
+- [`controller/mcp-config.json`](./controller/mcp-config.json)
+
+Optional examples are included here too:
+
+- [`config.example.json`](./config.example.json)
+- [`controller/mcp-config.example.json`](./controller/mcp-config.example.json)
+
+### 2. Prepare the runtime
 
 ```bash
 npm run build:prod
 ```
 
-5. add one or more task lines to [current-tasks.md](/Users/cbot/dev/tools/ai%20agents/c-agent/identity/current-tasks.md) using:
+This will:
+
+1. run production preflight
+2. verify Python entrypoints compile
+3. reset mutable runtime files to factory defaults
+
+### 3. Add tasks
+
+Write one or more task lines to [`identity/current-tasks.md`](./identity/current-tasks.md):
 
 ```md
 - your task here
+- another task here
 ```
 
-6. optionally inspect the startup payload:
+### 4. Inspect startup payload (optional)
 
 ```bash
 npm run inspect:startup
 ```
 
-7. run the agent:
+### 5. Run the agent
 
 ```bash
 python3 agent.py
 ```
 
-## Build
+## Runtime Flow
 
-Development validation build:
+At a high level, C-Agent does this:
+
+1. load identity, memory, capabilities, startup files, and config
+2. read active tasks from `identity/current-tasks.md`
+3. for each active task, run bounded workflow micro-runs:
+   - question normalization
+   - candidate answer
+   - answer synthesis
+   - answer verification
+   - action selection when more evidence is needed
+   - JSON repair when model output is malformed
+4. execute only approved controller actions
+5. reconcile each finished task back into memory
+6. refresh task state from memory
+7. clean up the local model runtime when the batch ends
+
+For a fuller walkthrough, see [`ARCHITECTURE.md`](./ARCHITECTURE.md).
+
+## Commands
 
 ```bash
+npm run compile
 npm run build:dev
-```
-
-This runs:
-
-- unit tests
-- Python compile checks for the runtime entrypoints
-
-Production package build:
-
-```bash
 npm run build:prod
+npm run reset
+npm run inspect:startup
 ```
 
-Run this inside the exported production copy after your external archive/deploy process has already placed the files where they belong.
+### Notes
 
-This build:
+- `build:dev` in this OSS runtime package is a lightweight validation pass.
+- The full internal source repo contains a larger test surface than this extracted runtime package.
 
-1. checks required runtime dependencies
-2. if the configured Ollama endpoint is local, starts Ollama if it is installed but not already running
-3. if the configured Ollama endpoint is local, verifies the configured model exists and attempts to pull it if missing
-4. runs the Python compile check
-5. runs the reset script so mutable runtime files are ready for production use
+## Configuration
 
-Current production preflight checks:
+### Model config
 
-- `python3`
-- `npm`
-- configured model provider and endpoint from [config.json](/Users/cbot/dev/tools/ai%20agents/c-agent/config.json)
-- local `ollama` availability only when the configured endpoint is `localhost` or `127.0.0.1`
+The default runtime expects Ollama:
 
-If the machine is missing `python3` or `npm`, the build fails fast with a clear message. If the configured Ollama endpoint is local, the build also requires `ollama` and tries to pull the selected model when it is missing. If the configured Ollama endpoint is remote, the build skips local service-management checks and assumes that endpoint is managed elsewhere.
+- provider: `ollama`
+- endpoint: `http://127.0.0.1:11434/api/generate`
+- model: `qwen2.5:3b`
 
-## Production Export
+If you use a remote/internal Ollama host, update `model.endpoint` in [`config.json`](./config.json) before running `npm run build:prod`.
 
-Production archives are controlled by [.gitattributes](/Users/cbot/dev/tools/ai%20agents/c-agent/.gitattributes).
+### MCP config
 
-Before every commit, review and update [.gitattributes](/Users/cbot/dev/tools/ai%20agents/c-agent/.gitattributes) so the production export list stays accurate as files are added, removed, or repurposed.
+The default shipped MCP config includes two public doc/research surfaces:
 
-The export keeps only the files required to boot and run an active agent:
+- Cloudflare docs MCP
+- AWS Knowledge MCP
 
-- runtime code
-- runtime configs
-- runtime identity markdown
-- runtime controller grounding files
-- mutable state files with factory-default contents
+These are optional. You can disable, replace, or extend them in [`controller/mcp-config.json`](./controller/mcp-config.json).
 
-The export intentionally leaves out tests, roadmap/changelog architecture docs, build helpers, and sample/example files.
+## State Files
 
-To reset mutable runtime state manually:
+These files are mutable runtime state:
+
+- `controller/runtime.jsonl`
+- `memory/memory.jsonl`
+- `memory/extended_memory.jsonl`
+- `identity/current-tasks.md`
+
+Use:
 
 ```bash
 npm run reset
 ```
 
-The reset step:
-
-- blanks `controller/runtime.jsonl`
-- blanks `memory/memory.jsonl`
-- blanks `memory/extended_memory.jsonl`
-- blanks `identity/current-tasks.md`
-- removes cached Python bytecode
-- clears archived memory payloads while preserving `memory/archive/.gitkeep`
-
-## Runtime Logs
-
-Runtime events are written to:
-
-- `controller/runtime.jsonl`
-
-This file is intentionally ignored by git and recreated by the reset script when needed.
-
-## Tests
-
-```bash
-python3 -m unittest discover -s tests -p 'test_*.py'
-```
+when you want a clean local runtime state.
 
 ## Known Limits
 
-- general-world knowledge questions remain unresolved unless the harness can validate them through startup evidence, local controller files, or another allowed capability
-- MCP support is still partial:
-  - streamable HTTP and stdio tool listing work
-  - SSE is incomplete
-  - grounded MCP tool execution beyond listing is still future work
-- MCP tool listing can now be guided by the generated offerings index and per-batch tool cache, but grounded MCP tool execution beyond listing is still future work
-- answer synthesis and verification still need tuning for shallower local models
+- Broad strategy briefs still benefit from decomposition into smaller tasks.
+- The verifier can still accept shallow answers too easily in some cases.
+- MCP support is still partial; discovery is better than execution today.
+- General web research is not built in by default.
+- The runtime is intentionally conservative: unresolved is preferred over bluffing.
+
+## Contributing
+
+See:
+
+- [`CONTRIBUTING.md`](./CONTRIBUTING.md)
+- [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md)
+- [`SECURITY.md`](./SECURITY.md)
+
+## License
+
+This project is released under the MIT License. See [`LICENSE`](./LICENSE).

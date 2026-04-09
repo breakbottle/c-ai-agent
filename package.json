@@ -1,17 +1,17 @@
 {
-  "name": "controller-agent",
-  "private": true,
+  "name": "c-agent",
+  "private": false,
   "version": "0.5.8",
-  "description": "Controller-governed AI agent harness.",
-  "author": "codex | Clint Cain",
-  "orchestrator": "Clint Cain",
+  "description": "Controller-governed local AI research agent harness.",
+  "author": "Clint Cain",
   "scripts": {
-    "test": "python3 -m unittest discover -s tests -p 'test_*.py'",
+    "test": "printf 'No unit tests are shipped in this OSS runtime package.\\n'",
     "compile": "python3 -m py_compile agent.py controller/controller.py controller/runtime_reconcile.py controller/agent_entry.py",
     "inspect:startup": "python3 -c 'from agent import Agent; print(Agent().startup())'",
-    "build:dev": "npm run test && npm run compile",
+    "build:dev": "npm run compile",
     "reset": "bash scripts/reset-agent-defaults.sh",
     "preflight:prod": "bash scripts/preflight-prod.sh",
     "build:prod": "npm run preflight:prod && npm run compile && npm run reset"
-  }
+  },
+  "license": "MIT"
 }

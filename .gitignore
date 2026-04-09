@@ -1,0 +1,23 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Node
+node_modules/
+
+# Runtime logs
+controller/logs/
+
+# Local scratch
+.dist/
+dist/
+
+# Runtime state
+controller/runtime.jsonl
+memory/archive/*
+!memory/archive/.gitkeep
